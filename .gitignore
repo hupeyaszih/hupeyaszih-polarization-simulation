@@ -3,4 +3,7 @@ build/
 .venv/
 simulation_logs/
 
+*.csv
+*.png
+
 compile_commands.json

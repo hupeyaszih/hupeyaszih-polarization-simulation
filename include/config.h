@@ -1,9 +1,12 @@
 #ifndef CONFIG_H
 #define CONFIG_H
 
+#include <stdbool.h>
 #include <stdint.h>
 struct config {
     uint32_t N; ///< @brief individual count / population size
+
+    bool dynamic_reputation_state;
 
     uint8_t min_stubbornness;
     uint8_t max_stubbornness;

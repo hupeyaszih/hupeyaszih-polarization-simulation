@@ -207,34 +207,36 @@ void simulation_next_step(struct simulation *simulation) {
     }
 
     // Calculate and Assign New Dynamic Reputations - 3
-    for(uint32_t j = 0;j < N; ++j) {
-        struct node *restrict node = simulation->nodes + j;
-        if(node->edge_count == 0) continue;
+    if(simulation->config.dynamic_reputation_state) {
+        for(uint32_t j = 0;j < N; ++j) {
+            struct node *restrict node = simulation->nodes + j;
+            if(node->edge_count == 0) continue;
 
-        const int64_t belief_j_t  = node->belief;
+            const int64_t belief_j_t  = node->belief;
 
-        int64_t total_delta = 0;
-        for(uint32_t i = 0;i < node->edge_count; ++i) {
-            uint32_t neighbor_id = node->edges[i].destination_id;
-            const struct node *neighbor = simulation->nodes + neighbor_id;
+            int64_t total_delta = 0;
+            for(uint32_t i = 0;i < node->edge_count; ++i) {
+                uint32_t neighbor_id = node->edges[i].destination_id;
+                const struct node *neighbor = simulation->nodes + neighbor_id;
 
-            const int64_t belief_i_t = neighbor->belief;
-            const int64_t belief_i_t1 = simulation->belief_buffer[neighbor_id];
+                const int64_t belief_i_t = neighbor->belief;
+                const int64_t belief_i_t1 = simulation->belief_buffer[neighbor_id];
 
-            int64_t dist_t = llabs(belief_j_t - belief_i_t);
-            int64_t dist_t1 = llabs(belief_j_t - belief_i_t1);
+                int64_t dist_t = llabs(belief_j_t - belief_i_t);
+                int64_t dist_t1 = llabs(belief_j_t - belief_i_t1);
 
-            int64_t diff = dist_t - dist_t1;
-            total_delta += diff;
+                int64_t diff = dist_t - dist_t1;
+                total_delta += diff;
+            }
+            total_delta /= node->edge_count;
+            total_delta /= simulation->config.reputation_inertia;
+
+            int32_t scaled_delta = total_delta / (1 << 24);
+            if(abs(scaled_delta) < (simulation->config.perceptual_threshold >> 24)) scaled_delta = 0;
+
+            uint8_t new_dynamic_reputation =  hclamp_i32(node->dynamic_reputation + scaled_delta, 0, UINT8_MAX);
+            node->dynamic_reputation = new_dynamic_reputation;
         }
-        total_delta /= node->edge_count;
-        total_delta /= simulation->config.reputation_inertia;
-
-        int32_t scaled_delta = total_delta / (1 << 24);
-        if(abs(scaled_delta) < (simulation->config.perceptual_threshold >> 24)) scaled_delta = 0;
-
-        uint8_t new_dynamic_reputation =  hclamp_i32(node->dynamic_reputation + scaled_delta, 0, UINT8_MAX);
-        node->dynamic_reputation = new_dynamic_reputation;
     }
     
     // Assign New Beliefs - 4

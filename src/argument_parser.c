@@ -1,11 +1,12 @@
 #include "argument_parser.h"
 #include "globals.h"
 #include "hstring.h"
+#include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-#define TOTAL_SETTING_COUNT 20
+#define TOTAL_SETTING_COUNT 21
 #define SETTING_STR_LEN 48
 
 const char settings[TOTAL_SETTING_COUNT][SETTING_STR_LEN] = {
@@ -35,7 +36,11 @@ const char settings[TOTAL_SETTING_COUNT][SETTING_STR_LEN] = {
     "-threshold_create_edge",
     "-threshold_remove_edge",
 
-    "-belief_histogram_bucket_count"
+    "-belief_histogram_bucket_count",
+    "-dynamic_reputation_state" /*
+                                 * 0 -> disable dynamic reputation
+                                 * 1 -> enable dynamic reputation
+                                */
 };
 
 uint32_t get_setting_id(char *str) {
@@ -138,6 +143,10 @@ void argument_parser_parse_config(struct config *const config, int argc, char *a
             }case 19: {
                 uint32_t belief_histogram_bucket_count = hstring_str_to_uint32(value);
                 config->belief_histogram_bucket_count = belief_histogram_bucket_count;
+                break;
+            }case 20: {
+                bool dynamic_reputation_state = hstring_str_to_uint32(value);
+                config->dynamic_reputation_state = dynamic_reputation_state;
                 break;
             }
         }
